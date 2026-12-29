@@ -301,9 +301,9 @@ let muzzle;
 function buildWeapon(type){
  while(weapon.children.length)weapon.remove(weapon.children[0]);
  const pistol=type==='pistol';
- const body=gunBox(weapon,0,0,0,pistol?.16:.22,pistol?.17:.19,pistol?.55:.78,gunBody);
- gunBox(weapon,0,-.08,.04,pistol?.12:.17,pistol?.16,pistol?.24,gripMat).rotation.x=-.24;
- gunBox(weapon,0,.13,-.08,pistol?.12:.16,pistol?.13:.48,gunEdge);
+ const body=gunBox(weapon,0,0,0,pistol ? .16 : .22,pistol ? .17 : .19,pistol ? .55 : .78,gunBody);
+ gunBox(weapon,0,-.08,.04,pistol ? .12 : .17,pistol ? .16 : .16,pistol ? .24 : .24,gripMat).rotation.x=-.24;
+ gunBox(weapon,0,.13,-.08,pistol ? .12 : .16,pistol ? .13 : .48,gunEdge);
  if(!pistol){
   gunBox(weapon,0,-.18,.05,.15,.28,.22,gunBody).rotation.x=-.14;
   gunBox(weapon,0,-.11,.26,.18,.34,.16,gripMat).rotation.x=-.22;
@@ -341,7 +341,7 @@ function addTracer(a,b,color=0xe5d6a5,life=.075){
  scene.add(line);effects.push({object:line,life,max:life});
 }
 function addImpact(p,head=false){
- const m=new THREE.Mesh(new THREE.SphereGeometry(head?.13:.09,7,6),new THREE.MeshBasicMaterial({color:head?0xffd49a:0xd9c8a9,transparent:true,opacity:.9}));
+ const m=new THREE.Mesh(new THREE.SphereGeometry(head ? .13 : .09,7,6),new THREE.MeshBasicMaterial({color:head?0xffd49a:0xd9c8a9,transparent:true,opacity:.9}));
  m.position.copy(p);scene.add(m);effects.push({object:m,life:.16,max:.16});
 }
 function feed(text,color='#e7eff0'){
@@ -556,7 +556,7 @@ function updateBots(dt){
   let speed=dist>12?2.45:dist<7?-1.35:.5;
   const step=away.multiplyScalar(speed).add(side);
   const pos={x:b.root.position.x,z:b.root.position.z};moveEntity(pos,step.x*dt,step.z*dt,.42);b.root.position.set(pos.x,0,pos.z);
-  const moving=Math.abs(speed)>.2;b.legs[0].rotation.x=Math.sin(totalTime*7+b.phase)*(moving?.38:0);b.legs[1].rotation.x=-b.legs[0].rotation.x;
+  const moving=Math.abs(speed)>.2;b.legs[0].rotation.x=Math.sin(totalTime*7+b.phase)*(moving ? .38 : 0);b.legs[1].rotation.x=-b.legs[0].rotation.x;
   b.cooldown-=dt;
   const from=new THREE.Vector3(b.root.position.x,1.45,b.root.position.z),to=new THREE.Vector3(player.x,1.48,player.z);
   if(dist<33&&b.cooldown<=0&&clearSight(from,to)){
