@@ -63,12 +63,22 @@ jobs:
       - name: Import project
         run: godot --headless --editor --path godot-prototype --quit
 
+      - name: Install Android build template into project
+        shell: bash
+        run: |
+          set -euxo pipefail
+          godot --headless --editor --path godot-prototype --install-android-build-template --quit
+          echo "Project Android build template contents:"
+          find godot-prototype/android -maxdepth 4 -type f -printf '%p %s bytes\\n' || true
+          test -s godot-prototype/android/build/build.gradle
+          test -s godot-prototype/android/build/gradle.properties
+
       - name: Export Android APK
         shell: bash
         run: |
           set -euxo pipefail
           mkdir -p godot-prototype/build
-          godot --headless --verbose --path godot-prototype --install-android-build-template --export-debug "Android" build/perimeter-prototype.apk
+          godot --headless --verbose --path godot-prototype --export-debug "Android" build/perimeter-prototype.apk
           test -s godot-prototype/build/perimeter-prototype.apk
           ls -lh godot-prototype/build/perimeter-prototype.apk
 
