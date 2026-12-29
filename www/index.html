@@ -46,7 +46,7 @@ button:active{transform:translateY(1px);border-color:var(--cyan);background:#254
 #feed{position:absolute;right:12px;top:calc(116px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:4px;align-items:flex-end}
 .feedrow{padding:5px 9px;border-radius:4px;background:#080e13c9;font-size:10px;letter-spacing:.04em}
 #minimap{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top));width:104px;height:104px;border:1px solid #9ab4bd66;border-radius:8px;background:#0a1119c9;display:none}
-#mobileControls{display:none;position:absolute;inset:0}
+#mobileControls{display:none;position:absolute;inset:0;pointer-events:none}
 #joyPad{position:absolute;left:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:144px;height:144px;border-radius:50%;background:radial-gradient(circle,#ffffff0d 0 42%,#0a111b88 44% 100%);border:2px solid #d5e7ee5c;box-shadow:inset 0 0 20px #0007;pointer-events:auto}
 #joyPad:before,#joyPad:after{content:"";position:absolute;background:#ffffff1a}
 #joyPad:before{width:1px;height:100%;left:50%}#joyPad:after{height:1px;width:100%;top:50%}
@@ -386,7 +386,7 @@ function damagePlayer(amount){
  if(player.health<=0){player.alive=false;finishRound(false)}
 }
 function killBot(bot){
- bot.alive=false;bot.hp=0;bot.root.visible=false;player.kills++;
+ bot.alive=false;bot.hp=0;bot.root.visible=false;const hi=botTargets.indexOf(bot.hitHead);if(hi>=0)botTargets.splice(hi,1);const bi=botTargets.indexOf(bot.hitBody);if(bi>=0)botTargets.splice(bi,1);player.kills++;
  ctWins;feed('HOSTILE '+String(bot.index+1).padStart(2,'0')+'  —  ELIMINATED','#90dce8');
  toast('ЦЕЛЬ УСТРАНЕНА · +1');
  if(bots.every(b=>!b.alive))finishRound(true);
@@ -411,10 +411,12 @@ function shoot(){
  raycaster.ray.direction.x+=(Math.random()-.5)*spread;raycaster.ray.direction.y+=(Math.random()-.5)*spread;
  raycaster.ray.direction.normalize();raycaster.far=w.range;
  const hits=raycaster.intersectObjects(botTargets,false);
+ const walls=raycaster.intersectObjects(occluders,false);
+ const clearHit=hits.length>0&&(!walls.length||walls[0].distance>=hits[0].distance-.02);
  const start=new THREE.Vector3();camera.getWorldPosition(start);
- const end=hits.length?hits[0].point.clone():raycaster.ray.origin.clone().add(raycaster.ray.direction.clone().multiplyScalar(w.range));
+ const end=clearHit?hits[0].point.clone():raycaster.ray.origin.clone().add(raycaster.ray.direction.clone().multiplyScalar(walls.length?Math.min(walls[0].distance,w.range):w.range));
  addTracer(start,end,0xe9d8ae,.07);
- if(hits.length){const hit=hits[0].object;hitBot(hit.userData.bot,hit.userData.part,hits[0].point)}
+ if(clearHit){const hit=hits[0].object;hitBot(hit.userData.bot,hit.userData.part,hits[0].point)}
  lastShot=performance.now();updateHUD();
 }
 function reload(){
