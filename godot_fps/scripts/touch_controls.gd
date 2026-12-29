@@ -5,9 +5,8 @@ var left_finger := -1
 var right_finger := -1
 var stick_origin := Vector2.ZERO
 var stick_vector := Vector2.ZERO
-var last_look := Vector2.ZERO
 var shoot_touch := -1
-var buttons := {}
+var aim_touch := -1
 var screen_size := Vector2.ZERO
 var hp := 100
 var frags := 0
@@ -29,7 +28,8 @@ func set_status(new_hp: int, new_frags: int, new_ammo: int, new_reserve: int, ti
     ammo = new_ammo
     reserve = new_reserve
     elapsed = time
-    crosshair_spread = lerp(crosshair_spread, 7.0 + (player.velocity.length() * 2.0), 0.18)
+    if is_instance_valid(player):
+        crosshair_spread = lerp(crosshair_spread, 7.0 + player.velocity.length() * 2.0, 0.18)
     queue_redraw()
 
 func _input(event: InputEvent) -> void:
@@ -42,12 +42,11 @@ func _input(event: InputEvent) -> void:
     elif event is InputEventScreenDrag:
         _touch_drag(event.index, event.position, event.relative)
     elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-        if event.pressed and event.position.x > screen_size.x * 0.48:
-            if player: player.firing = true
-        elif player:
-            player.firing = false
+        if player:
+            player.firing = event.pressed
     elif event is InputEventMouseMotion and not OS.has_feature("mobile"):
-        pass
+        if player:
+            player.look_delta += event.relative
 
 func _touch_begin(index: int, pos: Vector2) -> void:
     if pos.x < screen_size.x * 0.42 and pos.y > screen_size.y * 0.48:
@@ -55,19 +54,17 @@ func _touch_begin(index: int, pos: Vector2) -> void:
         stick_origin = pos
         stick_vector = Vector2.ZERO
         return
-    if _handle_button(pos, true):
+    if _handle_button(index, pos, true):
         return
     right_finger = index
-    last_look = pos
 
 func _touch_drag(index: int, pos: Vector2, relative: Vector2) -> void:
     if index == left_finger:
         stick_vector = ((pos - stick_origin) / 72.0).limit_length(1.0)
-        if player: player.move_input = Vector2(stick_vector.x, -stick_vector.y)
-    elif index == right_finger:
         if player:
-            player.look_delta += relative
-    elif index == shoot_touch:
+            player.move_input = stick_vector
+        queue_redraw()
+    elif index == right_finger or index == shoot_touch:
         if player:
             player.look_delta += relative
 
@@ -75,45 +72,48 @@ func _touch_end(index: int) -> void:
     if index == left_finger:
         left_finger = -1
         stick_vector = Vector2.ZERO
-        if player: player.move_input = Vector2.ZERO
+        if player:
+            player.move_input = Vector2.ZERO
     if index == right_finger:
         right_finger = -1
     if index == shoot_touch:
         shoot_touch = -1
-        if player: player.firing = false
-    _handle_button(Vector2(-100, -100), false)
+        if player:
+            player.firing = false
+    if index == aim_touch:
+        aim_touch = -1
+        if player:
+            player.aiming = false
+    queue_redraw()
 
-func _handle_button(pos: Vector2, pressed: bool) -> bool:
+func _handle_button(index: int, pos: Vector2, pressed: bool) -> bool:
     var w := screen_size.x
     var h := screen_size.y
-    var zones := {
-        "fire": Rect2(w - 142, h - 166, 116, 116),
-        "aim": Rect2(w - 272, h - 164, 92, 76),
-        "jump": Rect2(w - 150, h - 292, 82, 70),
-        "crouch": Rect2(w - 252, h - 82, 82, 66),
-        "reload": Rect2(w - 260, h - 270, 82, 66),
-        "switch": Rect2(w - 360, h - 88, 96, 66)
-    }
-    for key in zones:
-        if pressed and zones[key].has_point(pos):
-            match key:
-                "fire":
-                    shoot_touch = left_finger if left_finger >= 0 else right_finger
-                    if player: player.firing = true
-                "aim":
-                    if player: player.aiming = true
-                "jump":
-                    if player: player.jump_requested = true
-                "crouch":
-                    if player: player.crouching = not player.crouching
-                "reload":
-                    if player: player.reload_requested = true
-                "switch":
-                    if player: player.weapon_index = (player.weapon_index + 1) % 3
-            return true
-    if not pressed and player:
-        player.aiming = false
-    return false
+    var fire_rect := Rect2(w - 142, h - 166, 116, 116)
+    var aim_rect := Rect2(w - 272, h - 164, 92, 76)
+    var jump_rect := Rect2(w - 150, h - 292, 82, 70)
+    var reload_rect := Rect2(w - 260, h - 270, 82, 66)
+    var crouch_rect := Rect2(w - 252, h - 82, 82, 66)
+    var switch_rect := Rect2(w - 360, h - 88, 96, 66)
+    if not pressed:
+        return false
+    if fire_rect.has_point(pos):
+        shoot_touch = index
+        if player: player.firing = true
+    elif aim_rect.has_point(pos):
+        aim_touch = index
+        if player: player.aiming = true
+    elif jump_rect.has_point(pos):
+        if player: player.jump_requested = true
+    elif reload_rect.has_point(pos):
+        if player: player.reload_requested = true
+    elif crouch_rect.has_point(pos):
+        if player: player.crouching = not player.crouching
+    elif switch_rect.has_point(pos):
+        if player: player.weapon_index = (player.weapon_index + 1) % 3
+    else:
+        return false
+    return true
 
 func _draw() -> void:
     var w := screen_size.x
