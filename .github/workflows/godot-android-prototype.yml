@@ -1,0 +1,36 @@
+name: Godot Android prototype
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "godot-prototype/**"
+      - ".github/workflows/godot-android-prototype.yml"
+
+jobs:
+  export-android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify Godot
+        run: godot --version
+
+      - name: Import project
+        run: godot --headless --editor --path godot-prototype --quit
+
+      - name: Export Android APK
+        run: |
+          mkdir -p build
+          godot --headless --path godot-prototype --export-debug "Android" build/perimeter-prototype.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PERIMETER-STRIKE-Godot-Prototype-APK
+          path: build/perimeter-prototype.apk
+          if-no-files-found: error
+          retention-days: 14
