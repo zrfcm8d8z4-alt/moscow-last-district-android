@@ -6,6 +6,11 @@ on:
     paths:
       - 'godot_fps/**'
       - '.github/workflows/build-android.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'godot_fps/**'
+      - '.github/workflows/build-android.yml'
   workflow_dispatch:
 
 jobs:
