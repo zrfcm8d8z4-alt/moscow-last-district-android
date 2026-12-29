@@ -4,7 +4,7 @@ const PLAYER_SCENE_HUD = preload("res://scenes/hud.tscn")
 const PlayerScript = preload("res://scripts/player.gd")
 const BotScript = preload("res://scripts/bot_ai.gd")
 
-var player: CharacterBody3D
+var player
 var hud: CanvasLayer
 var frags := 0
 var round_time := 0.0
