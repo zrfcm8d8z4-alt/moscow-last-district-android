@@ -461,7 +461,22 @@ function updateScoreboard(){
  $('boardRows').innerHTML=rows.map((r,i)=>'<div class="playerrow"><span style="color:'+(i===0?'#84dce9':'#e69a85')+'">'+r.name+'</span><span>'+r.score+'</span></div>').join('');
 }
 function toggleBoard(show){scoreboard.style.display=show?'flex':'none';if(show)updateScoreboard()}
-$('startBtn').onclick=startMatch;
+$('startBtn').addEventListener('click',()=>{
+ try{
+  $('startBtn').disabled=true;
+  $('startBtn').textContent='ЗАПУСК...';
+  startMatch();
+ }catch(err){
+  console.error('Start operation failed:',err);
+  $('startBtn').disabled=false;
+  $('startBtn').textContent='НАЧАТЬ ОПЕРАЦИЮ';
+  const msg=document.createElement('div');
+  msg.style.cssText='margin-top:12px;padding:12px;border:1px solid #d36b5f;border-radius:8px;color:#ffd2cc;background:#3a1717;font-size:12px;line-height:1.5;overflow-wrap:anywhere';
+  msg.textContent='Не удалось запустить раунд: '+(err&&err.message?err.message:String(err));
+  const oldMsg=$('startError');if(oldMsg)oldMsg.remove();
+  msg.id='startError';$('startBtn').insertAdjacentElement('afterend',msg);
+ }
+});
 $('closeBoard').onclick=()=>toggleBoard(false);
 $('boardBtn').onclick=()=>toggleBoard(scoreboard.style.display!=='flex');
 $('reloadBtn').onclick=reload;$('swapBtn').onclick=switchWeapon;
