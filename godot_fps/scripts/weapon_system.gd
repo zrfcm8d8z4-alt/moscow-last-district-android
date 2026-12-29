@@ -42,6 +42,8 @@ func _build_viewmodel() -> void:
     var steel := _mat(Color(0.12, 0.15, 0.17), 0.24, 0.88)
     var polymer := _mat(Color(0.19, 0.16, 0.12), 0.72, 0.05)
     var grip := _mat(Color(0.055, 0.06, 0.06), 0.86, 0.0)
+    var sleeve := _mat(Color(0.10, 0.13, 0.12), 0.9, 0.0)
+    var glove := _mat(Color(0.07, 0.08, 0.075), 0.82, 0.0)
     _part(rifle_root, Vector3(0, 0, -0.10), Vector3(0.15, 0.16, 0.62), steel)
     _part(rifle_root, Vector3(0, -0.015, -0.49), Vector3(0.13, 0.13, 0.72), steel)
     _part(rifle_root, Vector3(0, -0.035, -1.05), Vector3(0.09, 0.11, 0.48), steel)
@@ -51,6 +53,11 @@ func _build_viewmodel() -> void:
     _part(rifle_root, Vector3(0, 0.19, 0.18), Vector3(0.2, 0.055, 0.16), grip)
     _part(rifle_root, Vector3(-0.12, -0.16, -0.32), Vector3(0.18, 0.12, 0.22), grip)
     _part(rifle_root, Vector3(0.10, -0.17, -0.76), Vector3(0.16, 0.12, 0.18), grip)
+    # First-person sleeves and padded tactical gloves.
+    _part(rifle_root, Vector3(-0.25, -0.34, -0.40), Vector3(0.19, 0.18, 0.48), sleeve)
+    _part(rifle_root, Vector3(-0.17, -0.27, -0.70), Vector3(0.20, 0.13, 0.22), glove)
+    _part(rifle_root, Vector3(0.25, -0.35, -0.22), Vector3(0.18, 0.17, 0.42), sleeve)
+    _part(rifle_root, Vector3(0.18, -0.27, -0.51), Vector3(0.19, 0.13, 0.22), glove)
     var optic := MeshInstance3D.new()
     var ring := TorusMesh.new()
     ring.inner_radius = 0.045
@@ -90,6 +97,7 @@ func fire() -> void:
     direction += Vector3(randf_range(-0.012, 0.012), randf_range(-0.01, 0.01), 0)
     var query := PhysicsRayQueryParameters3D.create(origin, origin + direction.normalized() * 100.0)
     query.exclude = [player.get_rid()]
+    query.collide_with_areas = true
     var hit := player.get_world_3d().direct_space_state.intersect_ray(query)
     if not hit.is_empty():
         var collider = hit.get("collider")
