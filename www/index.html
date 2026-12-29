@@ -161,7 +161,13 @@ h1 span{display:block;color:#a9bac0;font-size:.57em;letter-spacing:.02em;margin-
  });
 })();
 </script>
-<script src="vendor/three.min.js" onerror="document.getElementById('startError').textContent='ОШИБКА: не удалось загрузить Three.js';"></script>
+<script src="vendor/three.min.js" id="threeLibrary"></script>
+<script>
+document.getElementById('threeLibrary').addEventListener('error',function(){
+ var b=document.getElementById('startBtn'),e=document.getElementById('startError');
+ if(!e){e=document.createElement('div');e.id='startError';e.style.cssText='margin-top:12px;padding:12px;border:1px solid #d36b5f;border-radius:8px;color:#ffd2cc;background:#3a1717;font-size:12px;line-height:1.5';b.insertAdjacentElement('afterend',e)}
+ e.textContent='ОШИБКА: не удалось загрузить игровой движок Three.js.';
+});</script>
 <script>
 (function(){
 'use strict';
