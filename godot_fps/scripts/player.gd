@@ -12,7 +12,7 @@ var aiming := false
 var crouching := false
 var sensitivity := 0.0022
 var recoil := Vector2.ZERO
-var weapon: Node3D
+var weapon
 var camera: Camera3D
 var pitch := 0.0
 var yaw := 0.0
