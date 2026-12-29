@@ -49,16 +49,18 @@ func _unhandled_input(event: InputEvent) -> void:
         look_delta += event.relative
 
 func _physics_process(delta: float) -> void:
-    look_delta += Vector2.ZERO
     yaw -= look_delta.x * sensitivity
     pitch = clamp(pitch - look_delta.y * sensitivity, -1.25, 1.25)
     look_delta = Vector2.ZERO
-    rotation.y = yaw
-    camera.rotation.x = pitch
+    rotation.y = yaw - recoil.x
+    camera.rotation.x = pitch - recoil.y
     recoil = recoil.lerp(Vector2.ZERO, 5.5 * delta)
-    camera.rotation.x -= recoil.y
-    rotation.y -= recoil.x
-    var wish := Vector3(move_input.x, 0, move_input.y)
+
+    var keys := Vector2.ZERO
+    keys.x = float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A))
+    keys.y = float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W))
+    var input_vector := move_input if move_input.length() > 0.01 else keys
+    var wish := Vector3(input_vector.x, 0, input_vector.y)
     wish = (global_transform.basis * wish).normalized()
     var speed := 3.2 if crouching else 5.6
     velocity.x = move_toward(velocity.x, wish.x * speed, 24.0 * delta)
@@ -68,8 +70,8 @@ func _physics_process(delta: float) -> void:
     elif jump_requested:
         velocity.y = 7.0
     jump_requested = false
-    if Input.is_key_pressed(KEY_W): velocity.z -= 0.0
     move_and_slide()
+
     if firing:
         weapon.fire()
     if reload_requested:
@@ -77,6 +79,7 @@ func _physics_process(delta: float) -> void:
         reload_requested = false
     var target_fov := 54.0 if aiming else 78.0
     camera.fov = lerp(camera.fov, target_fov, 8.0 * delta)
+    camera.position.y = lerp(camera.position.y, 1.05 if crouching else 1.52, 9.0 * delta)
     bob_time += delta * Vector2(velocity.x, velocity.z).length() * 1.8
     weapon.position.y = -0.28 + sin(bob_time) * 0.012
     weapon.position.x = 0.34 + cos(bob_time * 0.5) * 0.009
