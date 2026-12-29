@@ -1,6 +1,6 @@
 extends Control
 
-var player: CharacterBody3D
+var player
 var left_finger := -1
 var right_finger := -1
 var stick_origin := Vector2.ZERO
