@@ -1,0 +1,16 @@
+{
+  "name": "moscow-last-district-android",
+  "version": "0.8.0",
+  "private": true,
+  "description": "Android wrapper for Moscow: Last District",
+  "scripts": {
+    "build:android": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.2.1",
+    "@capacitor/core": "6.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.2.1"
+  }
+}
