@@ -18,6 +18,11 @@ var crosshair_spread := 7.0
 func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_IGNORE
     screen_size = get_viewport_rect().size
+    get_viewport().size_changed.connect(_on_resize)
+
+func _on_resize() -> void:
+    screen_size = get_viewport_rect().size
+    queue_redraw()
 
 func bind_player(p: CharacterBody3D) -> void:
     player = p
@@ -29,7 +34,7 @@ func set_status(new_hp: int, new_frags: int, new_ammo: int, new_reserve: int, ti
     reserve = new_reserve
     elapsed = time
     if is_instance_valid(player):
-        crosshair_spread = lerp(crosshair_spread, 7.0 + player.velocity.length() * 2.0, 0.18)
+        crosshair_spread = lerp(crosshair_spread, 5.0 + Vector2(player.velocity.x, player.velocity.z).length() * 2.2 + (8.0 if player.firing else 0.0), 0.18)
     queue_redraw()
 
 func _input(event: InputEvent) -> void:
@@ -41,19 +46,22 @@ func _input(event: InputEvent) -> void:
             _touch_end(event.index)
     elif event is InputEventScreenDrag:
         _touch_drag(event.index, event.position, event.relative)
-    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-        if player:
+    elif event is InputEventMouseButton and not OS.has_feature("mobile"):
+        if player and event.button_index == MOUSE_BUTTON_LEFT:
             player.firing = event.pressed
+        elif player and event.button_index == MOUSE_BUTTON_RIGHT:
+            player.aiming = event.pressed
 
 func _touch_begin(index: int, pos: Vector2) -> void:
-    if pos.x < screen_size.x * 0.42 and pos.y > screen_size.y * 0.48:
+    if left_finger == -1 and pos.x < screen_size.x * 0.42 and pos.y > screen_size.y * 0.48:
         left_finger = index
         stick_origin = pos
         stick_vector = Vector2.ZERO
         return
     if _handle_button(index, pos, true):
         return
-    right_finger = index
+    if right_finger == -1:
+        right_finger = index
 
 func _touch_drag(index: int, pos: Vector2, relative: Vector2) -> void:
     if index == left_finger:
@@ -118,8 +126,15 @@ func _draw() -> void:
     draw_rect(Rect2(22, 22, 210, 68), Color(0.02, 0.03, 0.035, 0.58), true)
     draw_string(ThemeDB.fallback_font, Vector2(38, 50), "HP %03d" % hp, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.4, 0.95, 0.68))
     draw_string(ThemeDB.fallback_font, Vector2(38, 78), "KILLS %02d" % frags, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.95, 0.82, 0.52))
-    draw_string(ThemeDB.fallback_font, Vector2(w - 178, 48), "%02d / %02d" % [ammo, reserve], HORIZONTAL_ALIGNMENT_RIGHT, -1, 23, Color.WHITE)
-    draw_string(ThemeDB.fallback_font, Vector2(w - 178, 70), "DUSTLINE  •  %02d:%02d" % [int(elapsed) / 60, int(elapsed) % 60], HORIZONTAL_ALIGNMENT_RIGHT, -1, 12, Color(0.7, 0.78, 0.82))
+    draw_string(ThemeDB.fallback_font, Vector2(w - 178, 48), "%02d / %02d" % [ammo, reserve], HORIZONTAL_ALIGNMENT_RIGHT, 150, 23, Color.WHITE)
+    draw_string(ThemeDB.fallback_font, Vector2(w - 178, 70), "DUSTLINE  •  %02d:%02d" % [int(elapsed / 60.0), int(elapsed) % 60], HORIZONTAL_ALIGNMENT_RIGHT, 150, 12, Color(0.7, 0.78, 0.82))
+    if is_instance_valid(player):
+        var weapon_names := ["CARBINE", "SIDEARM", "BLADE"]
+        draw_string(ThemeDB.fallback_font, Vector2(w-178,96),weapon_names[player.weapon_index],HORIZONTAL_ALIGNMENT_RIGHT,150,14,Color(0.83,0.87,0.80))
+        if player.weapon.reload_time > 0.0:
+            draw_string(ThemeDB.fallback_font,Vector2(w*0.5-70,h*0.5+54),"RELOADING",HORIZONTAL_ALIGNMENT_CENTER,140,16,Color(0.93,0.79,0.49))
+        if player.damage_flash > 0.0:
+            draw_rect(Rect2(0,0,w,h),Color(0.65,0.05,0.02,player.damage_flash*0.7),false,18.0)
     var heading := "N"
     if is_instance_valid(player):
         var dirs := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
@@ -133,7 +148,12 @@ func _draw() -> void:
     draw_line(center + Vector2(spread, 0), center + Vector2(spread + 9, 0), c, 2)
     draw_line(center + Vector2(0, -spread - 9), center + Vector2(0, -spread), c, 2)
     draw_line(center + Vector2(0, spread), center + Vector2(0, spread + 9), c, 2)
-    var joy_center := Vector2(105, h - 112)
+    if is_instance_valid(player) and player.hit_marker > 0.0:
+        for sx in [-1.0,1.0]:
+            for sy in [-1.0,1.0]:
+                draw_line(center+Vector2(sx,sy)*9.0,center+Vector2(sx,sy)*17.0,Color.WHITE,2.5)
+    _draw_radar(Vector2(105,190))
+    var joy_center := stick_origin if left_finger >= 0 else Vector2(105, h - 112)
     draw_circle(joy_center, 66, Color(0.08, 0.10, 0.11, 0.22))
     draw_circle(joy_center + stick_vector * 42.0, 25, Color(0.78, 0.84, 0.82, 0.30))
     _draw_button(Vector2(w - 84, h - 108), "FIRE", Color(0.78, 0.18, 0.12, 0.42), 52)
@@ -147,3 +167,17 @@ func _draw_button(pos: Vector2, label: String, color: Color, radius: float) -> v
     draw_circle(pos, radius, color)
     draw_arc(pos, radius, 0, TAU, 40, Color(0.85, 0.9, 0.9, 0.55), 1.4)
     draw_string(ThemeDB.fallback_font, pos + Vector2(-radius * 0.55, 5), label, HORIZONTAL_ALIGNMENT_CENTER, radius * 1.1, 13, Color.WHITE)
+
+func _draw_radar(center: Vector2) -> void:
+    if not is_instance_valid(player): return
+    draw_circle(center,59,Color(0.025,0.035,0.037,0.66))
+    draw_arc(center,59,0,TAU,48,Color(0.8,0.83,0.75,0.65),1.6)
+    draw_arc(center,31,0,TAU,32,Color(0.8,0.85,0.8,0.28),1.0)
+    draw_line(center+Vector2(-56,0),center+Vector2(56,0),Color(0.7,0.75,0.7,0.25))
+    draw_line(center+Vector2(0,-56),center+Vector2(0,56),Color(0.7,0.75,0.7,0.25))
+    draw_colored_polygon(PackedVector2Array([center+Vector2(0,-7),center+Vector2(-4,5),center+Vector2(4,5)]),Color(0.65,0.95,0.77))
+    for bot in get_tree().get_nodes_in_group("bots"):
+        var delta: Vector3 = bot.global_position-player.global_position
+        var point := Vector2(delta.x,delta.z).rotated(player.yaw)
+        if point.length()<16.0:
+            draw_circle(center+point*3.35,3.6,Color(0.95,0.47,0.31,0.9))

@@ -1,28 +1,21 @@
 # Dustline Mobile FPS (Godot 4.3)
+Original offline tactical FPS in an industrial depot, targeting Android arm64-v8a (Pixel 6a class). No imported meshes, textures, or audio.
 
-A fully procedural, source-only first-person arena shooter prototype for Android. No downloaded meshes, textures, sounds, or other binary game assets are required.
-
-## Build
-
-Open this folder with Godot 4.3. Install the official Android export templates and configure the Android SDK/JDK in the editor, or run the repository workflow **Godot Android APK**. The workflow creates a debug keystore and exports an arm64 APK artifact.
+## Build from a phone
+Open the repository's Actions tab, select **Godot Android APK**, then open the successful run and download the **Dustline-FPS-Android-APK** artifact. Extract the APK and install it on Android. GitHub generates the debug key on first build and caches it; if the signing key changes after cache eviction, Android may require uninstalling the previous test build.
+Tagged builds (`dustline-v*`) additionally upload the APK to Releases.
 
 ## Controls
+- Left touch: movement, analog joystick.
+- Right touch: turn camera; hold FIRE and drag to fire while looking.
+- AIM: hold to zoom; JUMP / Crouch / Reload / Swap.
+- Desktop debug: WASD + mouse, left click fire, right click aim, R reload, C crouch, Space jump, 1/2/3 switch weapon.
 
-- Left lower area: virtual movement stick.
-- Right half: swipe to look.
-- FIRE: hold to fire while continuing to aim.
-- AIM: hold for a tighter FOV.
-- JUMP, crouch toggle, reload, weapon cycle.
-- Desktop: mouse look; WASD movement; left mouse fire.
+## Implementation
+- Mobile Vulkan renderer, ACES, MSAA 4x, 100% 3D render scale, ETC2/ASTC enabled.
+- Original geometry, chamfered ArrayMesh weapon components, procedural PBR noise materials, reflection probe, static mesh batching.
+- Bot navigation mesh baked from colliders at startup, hearing, visibility rays, cover selection, bursts, anatomical damage areas, deathmatch respawn.
+- Procedural AudioStreamGenerator effects and animated composite first-person model.
+- CI imports the project, fails on script parse errors, and runs an automated smoke test before exporting.
 
-## Current prototype scope
-
-- Procedural concrete/metal/wood arena, sunlight, ACES tonemapping, glow and reflection probe.
-- Procedural first-person rifle viewmodel, recoil, hitscan, muzzle light, impact marks and synthesized shot audio.
-- Tactical bots with patrol movement, line-of-sight checks, strafing, burst-like fire and respawn loop.
-- Touch HUD with movement joystick, dynamic crosshair, health, ammunition and frag counter.
-
-This is an original low-poly-to-mid-detail procedural prototype, not a reproduction of Counter-Strike 2's proprietary assets or fidelity. Godot's mobile renderer and Android hardware determine final performance.
-
-
-CI uses the pinned Godot 4.3 image tag `barichello/godot-ci:4.3` from Docker Hub. The repository workflow is stored at `.github/workflows/build-android.yml`.
+This is an iterative indie-game prototype, not a reproduction of an existing shooter or AAA-quality asset pack. Device frame rate and visual quality require real Android playtesting.
