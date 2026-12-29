@@ -23,3 +23,6 @@ Open this folder with Godot 4.3. Install the official Android export templates a
 - Touch HUD with movement joystick, dynamic crosshair, health, ammunition and frag counter.
 
 This is an original low-poly-to-mid-detail procedural prototype, not a reproduction of Counter-Strike 2's proprietary assets or fidelity. Godot's mobile renderer and Android hardware determine final performance.
+
+
+CI uses the pinned Godot 4.3 image tag `barichello/godot-ci:4.3` from Docker Hub. The repository workflow is stored at `.github/workflows/build-android.yml`.
