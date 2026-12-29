@@ -1,9 +1,11 @@
-name: Build Android APK
+name: Build PERIMETER STRIKE Android APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches:
+      - main
+      - feat/perimeter-strike-fps
 
 permissions:
   contents: read
@@ -21,7 +23,11 @@ jobs:
         with:
           node-version: '20'
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
+      - name: Bundle Three.js locally for offline gameplay
+        run: |
+          mkdir -p www/vendor
+          cp node_modules/three/build/three.min.js www/vendor/three.min.js
       - name: Add Android platform
         run: npx cap add android
       - name: Sync web app
@@ -32,7 +38,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Moscow-Last-District-Android-APK
+          name: Perimeter-Strike-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
