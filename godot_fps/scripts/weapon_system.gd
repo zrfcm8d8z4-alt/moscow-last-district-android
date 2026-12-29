@@ -1,6 +1,6 @@
 extends Node3D
 
-var player: CharacterBody3D
+var player
 var fire_cooldown := 0.0
 var reload_time := 0.0
 var shot_index := 0
