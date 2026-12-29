@@ -34,6 +34,12 @@ jobs:
           curl -fL "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" -o /tmp/godot-templates.tpz
           unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
           cp /tmp/godot-templates/templates/* "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          echo "Installed Godot Android template files:"
+          ls -lah "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_source.zip"
+          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
+          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_release.apk"
+          printf '4.3.stable' > "$HOME/.local/share/godot/export_templates/4.3.stable/version.txt"
 
       - name: Configure Android signing for debug APK
         shell: bash
@@ -58,10 +64,13 @@ jobs:
         run: godot --headless --editor --path godot-prototype --quit
 
       - name: Export Android APK
+        shell: bash
         run: |
+          set -euxo pipefail
           mkdir -p godot-prototype/build
-          godot --headless --path godot-prototype --install-android-build-template --export-debug "Android" build/perimeter-prototype.apk
+          godot --headless --verbose --path godot-prototype --install-android-build-template --export-debug "Android" build/perimeter-prototype.apk
           test -s godot-prototype/build/perimeter-prototype.apk
+          ls -lh godot-prototype/build/perimeter-prototype.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
