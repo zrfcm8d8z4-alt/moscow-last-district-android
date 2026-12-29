@@ -57,19 +57,16 @@ jobs:
       - name: Import project
         run: godot --headless --editor --path godot-prototype --quit
 
-      - name: Install Android build template into project
-        run: godot --headless --editor --path godot-prototype --install-android-build-template --quit
-
       - name: Export Android APK
         run: |
-          mkdir -p build
-          godot --headless --path godot-prototype --export-debug "Android" build/perimeter-prototype.apk
-          test -s build/perimeter-prototype.apk
+          mkdir -p godot-prototype/build
+          godot --headless --path godot-prototype --install-android-build-template --export-debug "Android" build/perimeter-prototype.apk
+          test -s godot-prototype/build/perimeter-prototype.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PERIMETER-STRIKE-Godot-Prototype-APK
-          path: build/perimeter-prototype.apk
+          path: godot-prototype/build/perimeter-prototype.apk
           if-no-files-found: error
           retention-days: 14
