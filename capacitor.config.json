@@ -1,6 +1,6 @@
 {
-  "appId": "com.moscow.lastdistrict.game",
-  "appName": "Москва: Последний район",
+  "appId": "com.perimeter.strikefps",
+  "appName": "PERIMETER: STRIKE",
   "webDir": "www",
   "bundledWebRuntime": false,
   "server": {
