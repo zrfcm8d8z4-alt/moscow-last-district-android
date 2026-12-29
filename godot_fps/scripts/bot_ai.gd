@@ -12,7 +12,7 @@ var state_time := 0.0
 var body_root: Node3D
 
 func _ready() -> void:
-    collision_layer = 2
+    collision_layer = 0
     collision_mask = 1
     var capsule := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
@@ -63,6 +63,7 @@ func _build_character() -> void:
         _piece(body_root, Vector3(side * 0.16, 0.05, -0.08), Vector3(0.30, 0.14, 0.48), dark)
     var head_hit := Area3D.new()
     head_hit.name = "HeadHitbox"
+    head_hit.collision_layer = 4
     head_hit.set_meta("damage_multiplier", 4.0)
     var head_shape := CollisionShape3D.new()
     var head_sphere := SphereShape3D.new()
@@ -74,6 +75,7 @@ func _build_character() -> void:
     for spec in [{"n":"TorsoHitbox","p":Vector3(0,1.08,0),"s":Vector3(0.38,0.48,0.25),"m":1.0},{"n":"LimbHitbox","p":Vector3(0.43,1.12,0),"s":Vector3(0.17,0.62,0.18),"m":0.75}]:
         var area := Area3D.new()
         area.name = spec.n
+        area.collision_layer = 4
         area.set_meta("damage_multiplier", spec.m)
         var cs := CollisionShape3D.new()
         var bs := BoxShape3D.new()
@@ -84,8 +86,12 @@ func _build_character() -> void:
         body_root.add_child(area)
 
 func receive_hit(_position: Vector3, _normal: Vector3, damage: int, _collider: Object = null) -> void:
+    if health <= 0:
+        return
     health -= damage
     if health <= 0:
+        health = 0
+        set_physics_process(false)
         died.emit(self)
 
 func _physics_process(delta: float) -> void:
@@ -100,6 +106,7 @@ func _physics_process(delta: float) -> void:
     if distance < 28.0:
         var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.45, player.global_position + Vector3.UP * 1.3)
         query.exclude = [get_rid()]
+        query.collision_mask = 1
         var hit := get_world_3d().direct_space_state.intersect_ray(query)
         visible = hit.is_empty() or hit.get("collider") == player
     if visible:
