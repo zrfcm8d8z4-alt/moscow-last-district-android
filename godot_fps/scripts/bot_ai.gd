@@ -2,7 +2,7 @@ extends CharacterBody3D
 
 signal died(bot: Node3D)
 
-var player: Node3D
+var player
 var health := 100
 var fire_timer := 0.0
 var strafe_timer := 0.0
