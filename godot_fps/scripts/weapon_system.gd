@@ -27,7 +27,7 @@ func _mat(color: Color, rough: float, metal: float) -> StandardMaterial3D:
     m.metallic = metal
     return m
 
-func _part(parent: Node3D, pos: Vector3, size: Vector3, material: Material, shape := true) -> void:
+func _part(parent: Node3D, pos: Vector3, size: Vector3, material: Material) -> void:
     var mesh := BoxMesh.new()
     mesh.size = size
     var node := MeshInstance3D.new()
@@ -35,11 +35,6 @@ func _part(parent: Node3D, pos: Vector3, size: Vector3, material: Material, shap
     node.material_override = material
     node.position = pos
     parent.add_child(node)
-    if shape:
-        var collision := CollisionShape3D.new()
-        var box := BoxShape3D.new()
-        box.size = size
-        collision.shape = box
 
 func _build_viewmodel() -> void:
     rifle_root = Node3D.new()
@@ -47,34 +42,35 @@ func _build_viewmodel() -> void:
     var steel := _mat(Color(0.12, 0.15, 0.17), 0.24, 0.88)
     var polymer := _mat(Color(0.19, 0.16, 0.12), 0.72, 0.05)
     var grip := _mat(Color(0.055, 0.06, 0.06), 0.86, 0.0)
-    _part(rifle_root, Vector3(0, 0, 0), Vector3(0.15, 0.16, 0.62), steel, false)
-    _part(rifle_root, Vector3(0, -0.015, 0.34), Vector3(0.13, 0.13, 0.72), steel, false)
-    _part(rifle_root, Vector3(0, -0.035, 0.78), Vector3(0.09, 0.11, 0.48), steel, false)
-    _part(rifle_root, Vector3(0, -0.11, 0.04), Vector3(0.12, 0.28, 0.23), polymer, false)
-    _part(rifle_root, Vector3(0, -0.24, 0.27), Vector3(0.13, 0.32, 0.18), polymer, false)
-    _part(rifle_root, Vector3(0, 0.11, -0.18), Vector3(0.12, 0.13, 0.26), steel, false)
-    _part(rifle_root, Vector3(0, 0.19, -0.18), Vector3(0.2, 0.055, 0.16), grip, false)
-    _part(rifle_root, Vector3(-0.12, -0.16, 0.17), Vector3(0.18, 0.12, 0.22), grip, false)
-    _part(rifle_root, Vector3(0.10, -0.17, 0.56), Vector3(0.16, 0.12, 0.18), grip, false)
+    _part(rifle_root, Vector3(0, 0, -0.10), Vector3(0.15, 0.16, 0.62), steel)
+    _part(rifle_root, Vector3(0, -0.015, -0.49), Vector3(0.13, 0.13, 0.72), steel)
+    _part(rifle_root, Vector3(0, -0.035, -1.05), Vector3(0.09, 0.11, 0.48), steel)
+    _part(rifle_root, Vector3(0, -0.11, -0.12), Vector3(0.12, 0.28, 0.23), polymer)
+    _part(rifle_root, Vector3(0, -0.24, -0.42), Vector3(0.13, 0.32, 0.18), polymer)
+    _part(rifle_root, Vector3(0, 0.11, 0.18), Vector3(0.12, 0.13, 0.26), steel)
+    _part(rifle_root, Vector3(0, 0.19, 0.18), Vector3(0.2, 0.055, 0.16), grip)
+    _part(rifle_root, Vector3(-0.12, -0.16, -0.32), Vector3(0.18, 0.12, 0.22), grip)
+    _part(rifle_root, Vector3(0.10, -0.17, -0.76), Vector3(0.16, 0.12, 0.18), grip)
     var optic := MeshInstance3D.new()
     var ring := TorusMesh.new()
     ring.inner_radius = 0.045
     ring.outer_radius = 0.062
     optic.mesh = ring
     optic.material_override = steel
-    optic.position = Vector3(0, 0.22, 0.02)
+    optic.position = Vector3(0, 0.22, -0.18)
     rifle_root.add_child(optic)
     var muzzle := OmniLight3D.new()
     muzzle.light_color = Color(1.0, 0.58, 0.19)
     muzzle.light_energy = 0.0
     muzzle.omni_range = 4.0
-    muzzle.position = Vector3(0, 0, 1.08)
+    muzzle.position = Vector3(0, 0, -1.34)
     rifle_root.add_child(muzzle)
     muzzle_light = muzzle
 
 func _process(delta: float) -> void:
     fire_cooldown = max(0.0, fire_cooldown - delta)
     reload_time = max(0.0, reload_time - delta)
+    rifle_root.position.z = move_toward(rifle_root.position.z, 0.0, delta * 0.8)
     if muzzle_light:
         muzzle_light.light_energy = move_toward(muzzle_light.light_energy, 0.0, delta * 18.0)
 
@@ -97,15 +93,20 @@ func fire() -> void:
     var hit := player.get_world_3d().direct_space_state.intersect_ray(query)
     if not hit.is_empty():
         var collider = hit.get("collider")
-        if collider and collider.has_method("receive_hit"):
-            collider.receive_hit(hit.get("position"), hit.get("normal"), 34, hit.get("collider"))
+        var damage := 34
+        var target = collider
+        if collider is Area3D:
+            damage = int(float(damage) * float(collider.get_meta("damage_multiplier", 1.0)))
+            target = collider.get_parent().get_parent()
+        if target and target.has_method("receive_hit"):
+            target.receive_hit(hit.get("position"), hit.get("normal"), damage, collider)
         _impact(hit.get("position"), hit.get("normal"))
 
 func reload() -> void:
     if reload_time > 0.0 or player.current_ammo >= 30 or player.reserve_ammo <= 0:
         return
     reload_time = 1.45
-    await get_tree().create_timer(reload_time).timeout
+    await get_tree().create_timer(1.45).timeout
     var needed := 30 - player.current_ammo
     var loaded := min(needed, player.reserve_ammo)
     player.current_ammo += loaded
@@ -118,10 +119,9 @@ func _impact(pos: Vector3, normal: Vector3) -> void:
     sphere.radius = 0.035
     sphere.height = 0.07
     mark.mesh = sphere
-    var m := _mat(Color(0.035, 0.03, 0.025), 1.0, 0.0)
-    mark.material_override = m
-    mark.global_position = pos + normal * 0.012
+    mark.material_override = _mat(Color(0.035, 0.03, 0.025), 1.0, 0.0)
     player.get_tree().current_scene.add_child(mark)
+    mark.global_position = pos + normal * 0.012
     mark.look_at(mark.global_position + normal, Vector3.UP)
     get_tree().create_timer(12.0).timeout.connect(mark.queue_free)
 
