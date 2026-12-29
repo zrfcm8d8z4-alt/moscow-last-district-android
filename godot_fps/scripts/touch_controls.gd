@@ -44,9 +44,6 @@ func _input(event: InputEvent) -> void:
     elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
         if player:
             player.firing = event.pressed
-    elif event is InputEventMouseMotion and not OS.has_feature("mobile"):
-        if player:
-            player.look_delta += event.relative
 
 func _touch_begin(index: int, pos: Vector2) -> void:
     if pos.x < screen_size.x * 0.42 and pos.y > screen_size.y * 0.48:
@@ -123,6 +120,12 @@ func _draw() -> void:
     draw_string(ThemeDB.fallback_font, Vector2(38, 78), "KILLS %02d" % frags, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.95, 0.82, 0.52))
     draw_string(ThemeDB.fallback_font, Vector2(w - 178, 48), "%02d / %02d" % [ammo, reserve], HORIZONTAL_ALIGNMENT_RIGHT, -1, 23, Color.WHITE)
     draw_string(ThemeDB.fallback_font, Vector2(w - 178, 70), "DUSTLINE  •  %02d:%02d" % [int(elapsed) / 60, int(elapsed) % 60], HORIZONTAL_ALIGNMENT_RIGHT, -1, 12, Color(0.7, 0.78, 0.82))
+    var heading := "N"
+    if is_instance_valid(player):
+        var dirs := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+        var idx := int(round(fposmod(player.yaw, TAU) / (TAU / 8.0))) % 8
+        heading = dirs[idx]
+    draw_string(ThemeDB.fallback_font, Vector2(w * 0.5 - 22, 34), "COMPASS  " + heading, HORIZONTAL_ALIGNMENT_CENTER, 120, 15, Color(0.85, 0.88, 0.82, 0.9))
     var center := Vector2(w * 0.5, h * 0.5)
     var spread := crosshair_spread
     var c := Color(0.85, 0.95, 0.82, 0.92)
