@@ -32,18 +32,20 @@ func _mat(c: Color, rough := 0.8, metal := 0.0) -> StandardMaterial3D:
     return m
 
 func _piece(parent: Node3D, pos: Vector3, scale: Vector3, mat: Material, sphere := false) -> MeshInstance3D:
-    var mesh: Mesh
+    var node := MeshInstance3D.new()
     if sphere:
-        mesh = SphereMesh.new()
+        var sm := SphereMesh.new()
+        sm.radius = scale.x * 0.5
+        sm.height = scale.y
+        node.mesh = sm
     else:
-        mesh = BoxMesh.new()
-    mesh.size = scale
-    var n := MeshInstance3D.new()
-    n.mesh = mesh
-    n.material_override = mat
-    n.position = pos
-    parent.add_child(n)
-    return n
+        var bm := BoxMesh.new()
+        bm.size = scale
+        node.mesh = bm
+    node.material_override = mat
+    node.position = pos
+    parent.add_child(node)
+    return node
 
 func _build_character() -> void:
     body_root = Node3D.new()
