@@ -56,11 +56,33 @@ func _build_environment() -> void:
     sun.directional_shadow_max_distance = 70.0
     add_child(sun)
 
-func _material(color: Color, rough := 0.8, metal := 0.0) -> StandardMaterial3D:
+func _noise_texture(seed_value: int, frequency: float, normal_map := false) -> NoiseTexture2D:
+    var noise := FastNoiseLite.new()
+    noise.seed = seed_value
+    noise.frequency = frequency
+    noise.fractal_octaves = 4
+    noise.fractal_gain = 0.48
+    var texture := NoiseTexture2D.new()
+    texture.width = 256
+    texture.height = 256
+    texture.noise = noise
+    texture.seamless = true
+    texture.as_normal_map = normal_map
+    texture.bump_strength = 0.22
+    return texture
+
+func _material(color: Color, rough := 0.8, metal := 0.0, seed_value := 11) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
     m.albedo_color = color
+    m.albedo_texture = _noise_texture(seed_value, 0.075)
+    m.normal_enabled = true
+    m.normal_texture = _noise_texture(seed_value + 1, 0.12, true)
+    m.normal_scale = 0.32
     m.roughness = rough
+    m.roughness_texture = _noise_texture(seed_value + 2, 0.09)
     m.metallic = metal
+    if metal > 0.0:
+        m.metallic_texture = _noise_texture(seed_value + 3, 0.055)
     return m
 
 func _box(parent: Node3D, pos: Vector3, size: Vector3, mat: Material, collision := true) -> MeshInstance3D:
@@ -84,16 +106,15 @@ func _box(parent: Node3D, pos: Vector3, size: Vector3, mat: Material, collision 
     return instance
 
 func _build_arena() -> void:
-    var concrete := _material(Color(0.43, 0.43, 0.39), 0.92)
-    var metal := _material(Color(0.20, 0.25, 0.27), 0.34, 0.82)
-    var rust := _material(Color(0.38, 0.19, 0.10), 0.72, 0.55)
-    var wood := _material(Color(0.34, 0.22, 0.12), 0.88)
+    var concrete := _material(Color(0.43, 0.43, 0.39), 0.92, 0.0, 101)
+    var metal := _material(Color(0.20, 0.25, 0.27), 0.34, 0.82, 211)
+    var rust := _material(Color(0.38, 0.19, 0.10), 0.72, 0.55, 307)
+    var wood := _material(Color(0.34, 0.22, 0.12), 0.88, 0.0, 401)
     _box(self, Vector3(0, -0.5, 0), Vector3(42, 1, 42), concrete)
     for x in [-21.0, 21.0]:
         _box(self, Vector3(x, 3.0, 0), Vector3(1, 7, 42), concrete)
     for z in [-21.0, 21.0]:
         _box(self, Vector3(0, 3.0, z), Vector3(42, 7, 1), concrete)
-    # Long mid lane, site walls, ramps and cover.
     _box(self, Vector3(0, 1.5, -13), Vector3(12, 3, 0.8), concrete)
     _box(self, Vector3(-8, 1.0, 0), Vector3(0.8, 2, 13), concrete)
     _box(self, Vector3(8, 1.0, 1), Vector3(0.8, 2, 11), concrete)
@@ -109,7 +130,6 @@ func _build_arena() -> void:
     probe.size = Vector3(18, 6, 18)
     probe.update_mode = ReflectionProbe.UPDATE_ONCE
     add_child(probe)
-    # Procedural overhead cables and light poles add scale cues.
     for x in [-15.0, 15.0]:
         _box(self, Vector3(x, 4.5, 0), Vector3(0.18, 9, 0.18), metal)
         var lamp := OmniLight3D.new()
